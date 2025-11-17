@@ -19,6 +19,13 @@ from src.models.cnn import VehicleAttributeCNN
 from src.models.transformer import VehicleAttributeTransformer
 from src.utils.training import head_metrics
 
+class ProcessorTransform:
+        def __init__(self, processor):
+            self.processor = processor
+
+        def __call__(self, image):
+            encoded = self.processor(images=image, return_tensors="pt")
+            return encoded["pixel_values"].squeeze(0)
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate a trained TwinCar model on labeled data.")
@@ -125,12 +132,8 @@ def build_transformer_transform(run_dir: Path):
             "Ensure you ran train_transformer.py for this run_dir."
         )
     processor = AutoImageProcessor.from_pretrained(processor_path)
-
-    def _transform(image):
-        encoded = processor(images=image, return_tensors="pt")
-        return encoded["pixel_values"].squeeze(0)
-
-    return _transform
+    
+    return ProcessorTransform(processor)
 
 
 def load_model(
